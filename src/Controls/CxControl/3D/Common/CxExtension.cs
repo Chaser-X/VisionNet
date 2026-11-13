@@ -541,6 +541,28 @@ namespace VisionNet.Controls
         }
 
         /// <summary>
+        /// Creates and disposes a throwaway GL context so the WGL pixel-format and context-creation
+        /// extension entry points are loaded before the first real <see cref="CxDisplay"/> context.
+        /// Without this warm-up the first context in a process falls back to the legacy
+        /// <c>ChoosePixelFormat</c> path and can be handed a loose pixel format (e.g. 16 bits per
+        /// channel instead of 8), which the compositor then treats as linear and sRGB-encodes —
+        /// visibly brightening that one window's colours. The same fallback also makes the first
+        /// context ignore the requested version. Best effort: failure is not fatal.
+        /// </summary>
+        internal static void WarmUpOpenGL()
+        {
+            try
+            {
+                using (OpenGlProbe.Open()) { }
+            }
+            catch
+            {
+                // A machine without a usable GL context surfaces the real error when the display
+                // creates its own context; the warm-up itself must never throw.
+            }
+        }
+
+        /// <summary>
         /// Returns a multi-line string with the OpenGL version, renderer, and vendor strings
         /// reported by the current driver.
         /// </summary>

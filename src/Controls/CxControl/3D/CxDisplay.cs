@@ -483,6 +483,7 @@ namespace VisionNet.Controls
 
             if (!DesignMode)
             {
+                EnsureOpenGlWarmUp();
                 InitializeComponent();
                 _camera = new CxTrackBallCamera(_gl);
                 _camera.ViewMode = viewMode;
@@ -491,6 +492,22 @@ namespace VisionNet.Controls
                 UpdateMenuItems();
                 UpdateMenuVisibility();
             }
+        }
+
+        // Guards the one-time WGL warm-up (see EnsureOpenGlWarmUp).
+        private static int _openGlWarmUpState;
+
+        /// <summary>
+        /// Runs <see cref="CxExtension.WarmUpOpenGL"/> once per process, before the first real
+        /// context is created. Without it the first context falls back to the legacy pixel-format
+        /// path and can be handed a loose format (16 bits per channel) that the compositor
+        /// sRGB-encodes — making that one window's colours look brighter than later windows — and
+        /// which also makes the first context ignore the requested version.
+        /// </summary>
+        private static void EnsureOpenGlWarmUp()
+        {
+            if (Interlocked.CompareExchange(ref _openGlWarmUpState, 1, 0) != 0) return;
+            CxExtension.WarmUpOpenGL();
         }
 
         /// <summary>
@@ -560,12 +577,13 @@ namespace VisionNet.Controls
             {
                 GL.GetFloat(GetPName.AliasedLineWidthRange, _lineWidthRange);
                 int maxSamples = GL.GetInteger(GetPName.MaxSamples);
+                bool srgbEnabled = GL.IsEnabled(EnableCap.FramebufferSrgb);
                 Debug.WriteLine(string.Format(
-                    "[CxControl] GL context: {0} | renderer: {1} | shading language: {2} | aliased line width: [{3}, {4}] | max MSAA samples: {5}",
+                    "[CxControl] GL context: {0} | renderer: {1} | shading language: {2} | aliased line width: [{3}, {4}] | max MSAA samples: {5} | sRGB framebuffer: {6}",
                     GL.GetString(StringName.Version) ?? "?",
                     GL.GetString(StringName.Renderer) ?? "?",
                     GL.GetString(StringName.ShadingLanguageVersion) ?? "?",
-                    _lineWidthRange[0], _lineWidthRange[1], maxSamples));
+                    _lineWidthRange[0], _lineWidthRange[1], maxSamples, srgbEnabled));
             }
             catch (Exception ex)
             {

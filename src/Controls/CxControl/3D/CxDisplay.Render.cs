@@ -241,8 +241,8 @@ namespace VisionNet.Controls
         {
             if (!_background.IsGradient) return;
 
-            int width = Width;
-            int height = Height;
+            int width = gl.Width;
+            int height = gl.Height;
             if (width <= 0 || height <= 0) return;
 
             Color top = _background.Top;

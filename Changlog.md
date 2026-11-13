@@ -14,6 +14,24 @@
 ## 已提交
 
 
+### 修复（库）：预热 WGL 像素格式扩展，消除首个 `CxDisplay` 背景偏亮（2026-11-13）
+
+**现象**：宿主程序同一进程里，**第一个** `CxDisplay` 的背景渐变（及任何颜色）明显偏亮：顶色 ≈ 把 `#0A6697` 再做一次 sRGB 编码 ≈ `#39ABCA`；其后创建的 viewer（含工具里的）都正常。
+
+**根因**：进程内**第一个 GL 上下文**创建时，WGL 的像素格式 / 上下文创建扩展入口（`wglChoosePixelFormatARB` 等）尚未加载，OpenTK 退回传统的 `ChoosePixelFormat`，**宽松匹配到 16 位/通道的像素格式**（后续上下文走 ARB 路径拿到精确的 8 位）。合成器把 16 位（线性）表面按 sRGB 编码 → 该窗口整体偏亮。同一回退也让首个上下文忽略请求的 3.3 版本（拿到 4.6）。`DemoFrom` 因先调用 `CxExtension.IsOpenGLAvailable()`（会建探针上下文）而从未暴露该问题。
+
+**改动**
+- `CxExtension.WarmUpOpenGL()`（新增，`internal`）：创建并销毁一个一次性探针上下文，预加载 WGL 扩展入口。
+- `CxDisplay.EnsureOpenGlWarmUp()`：静态守卫，进程内只跑一次，在第一个 `CxDisplay` 上下文创建前调用。
+- `LogContextCapabilities`：DEBUG 日志追加 `sRGB framebuffer: True/False`（诊断用）。
+- `CxDisplay.DrawBackgroundGradient`：渐变四边形改用 `gl.Width/Height`（= `ClientSize`），与投影 `Ortho` 同源，消除控件尺寸与绘制面尺寸不一致时的裁剪/拉伸隐患。
+
+**验证**：`VisionNet` / `CxControl`（Debug + Release）/ `DemoFrom` 0 error；`dotnet test` **128/128**。
+- **已上机确认**：修复后两个 viewer 的上下文均为 **3.3.0**、像素格式一致、背景颜色一致（深蓝 `#0A6697` → 黑）。
+
+**说明**：此前尝试的"关闭帧缓冲 sRGB 编码（`GL.Disable(EnableCap.FramebufferSrgb)`）"方案经实测**无效**（两个上下文的 `sRGB framebuffer` 均为 `False`），已回退，不在本次改动内。
+
+
 ### 0ad9a10（2026-11-10）重构（库）：`3D/` 目录归类 —— 顶层只保留 `CxDisplay` 本体
 
 **背景**：`3D/` 顶层原先散落 11 个非控件文件。按职责归入子目录（**纯物理移动，不改命名空间**，仍为 `VisionNet.Controls`）。
