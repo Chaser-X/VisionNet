@@ -37,7 +37,7 @@ VisionNet 由两个互相独立的库组成：
 - 💾 **文件 I/O**：自定义紧凑二进制格式（`.cxsurface` / `.cxpc` / `.cxmesh`）及标准工业格式 OBJ（`.obj`）、STL（`.stl` / `.stla`）的保存/加载
 - ✂️ **ROI 裁剪**：`ClipMesh` / `ClipPointCloud` / `ClipSurface` — 以 `CxBox3D` 为 ROI 对三种数据类型做空间裁剪，全程并行加速
 - 🚀 **OpenCL GPU 计算**：并行包围盒计算、GPU 点云重采样（`CxUniformSurface`）、GPU 表面变换（`CxTransformSurface` / `CxTransformPointCloud`）、GPU 网格栅格化（`CxMeshToSurface`）
-- 🔄 **坐标系切换**：一行代码在右手系与左手系之间切换，视角预设（Top / Front / Left / Right）自动适配，无需修改数据
+- 🔄 **坐标系切换**：一行代码在右手系与左手系之间切换，视角预设（Top / Front / Back / Left / Right）自动适配，无需修改数据
 - 🔧 **几何算子**：2D/3D 几何构造（直线/平面）、求交、投影、距离计算；坐标系对齐（Align 正向/反向）与坐标变换
 - 🖼️ **图像处理**：`CxImage ↔ Bitmap` 互转（自适应像素格式）、OpenCV 缩放/缩略图、`Surface → Image` 导出
 - 📐 **最小二乘拟合**：2D 圆拟合、2D/3D 直线拟合、平面拟合、球拟合
@@ -666,7 +666,7 @@ VisionOperator.DestroyLib();
 | `SurfaceColorMode`     | `Color` `Intensity` `ColorWithIntensity` `Diff` `Lit` | 颜色来源；`Diff` 为每顶点差分彩虹伪彩，`Lit` 为纯色 |
 | `PointSize`（显示级）    | `float`，默认 `3`                        | `PointCloud` 模式的点大小（像素）；会下发到所有 item，`Mesh` 模式忽略 |
 | `Opacity`（Item 属性）   | `float`，取值 `0..1`，默认 `1`            | 不透明度；小于 1 时走半透明通道（见下） |
-| `SurfaceViewMode`      | `Top` `Front` `Left` `Right` `None`      | 预设视角    |
+| `SurfaceViewMode`      | `Top` `Front` `Back` `Left` `Right` `None` | 预设视角    |
 | `ShowCoordinateSystem` | `bool`                                   | 显示世界坐标轴 |
 | `IsLeftHanded`         | `bool`                                   | 左手坐标系（默认 `false`） |
 
