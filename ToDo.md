@@ -28,6 +28,7 @@
 - [x] **`CxDisplayDefaults`**：Demo 光照页默认观感不变；「点大小」滑块实时生效
 - [ ] **视角预设 `Back`**（Daily `e1fa828` 移植，见 `Changlog.md`）：右键 `ViewMode` → `Back` 出现在 `Front` 之后并自动勾选；视图为 `Front` 的左右镜像；左手系勾选下 `Back` 仍居中、拖动自洽
 - [ ] **PLY 亮度往返**（Daily `7f7a69a` 移植，见 `Changlog.md`）：带纹理亮度的 mesh 导出 `.ply` 再导入亮度不丢；外部工具（MeshLab 类）导出的 `grey` / float 归一化亮度能正确读回
+- [ ] **右键菜单不透明度 / 点大小预设**（见 `Changlog.md`）：菜单实际弹出时 `Opacity`（100%/75%/50%/25%/10%）与 `PointSize`（1/2/3/5/8/12）两个子菜单存在且默认勾选正确；点击后勾选迁移、所有 item 生效；`Opacity` 25% 半透明仍可拾取；`PointSize` 仅在 `PointCloud` 模式有视觉变化
 
 ### B. 库侧技术债
 

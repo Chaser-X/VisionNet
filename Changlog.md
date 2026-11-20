@@ -9,6 +9,19 @@
 
 ## 未发布（工作区，尚未提交）
 
+### 新增（库）：右键菜单新增不透明度与点大小预设（2026-11-20）
+
+**背景**：右键菜单此前只有 `2D View` / `ViewMode` / `SurfaceMode` / `SurfaceColorMode` 四项，调不透明度或点大小只能写代码——Demo 为此专门搭了两个 TrackBar（`Test/DemoFrom/DemoFrom.cs`）。把这两项做进右键菜单，调试时随手可调。
+
+**改动**（`src/Controls/CxControl/3D/`，**无新增公共 API**）
+- `CxDisplay.Designer.cs`：`menu_right` 追加两个顶层子菜单——`Opacity`（`100%` `75%` `50%` `25%` `10%`）与 `PointSize`（`1` `2` `3` `5` `8` `12`），位置在 `surfaceColorModeToolStripMenuItem` 之后；`menu_right.Size` 顺带由 `(187,92)` 更新为 `(187,136)`（纯设计期提示，AutoSize 会重算）。
+- `CxDisplay.Input.cs`：新增 `toolStripMenuItem_OpacityClick` / `toolStripMenuItem_PointSizeClick`，与既有三个枚举处理器同构（先 `UncheckAllMenuItems` 再勾选当前项）。
+- `CxDisplay.cs`：新增 `internal static SyncMenuSelectionByTag(owner, float)`（按 `Tag` 而非 `Text` 匹配，带 `1e-6` 容差）；`UpdateMenuItems()` 追加两项同步；`PointSize` / `Opacity` 的 setter 各补一次 `UpdateMenuItems()`，使**代码改值也能同步菜单勾选**；`UpdateMenuItems()` 里 `_camera.ViewMode` 改为 `_camera?.ViewMode`（设计期 `_camera` 为 `null`，属既有隐患的顺带加固）。
+- 数值走 `Tag`（boxed `float`）而不是 `Text`：菜单文本是 `50%` 这类展示串，`Enum.Parse(Text)` 的既有约定对数值不适用；`Tag` 在本菜单已有先例（`pointCloudToolStripMenuItem.Tag`）。
+
+**验证**：`CxControl` 0 error 0 warning；`DemoFrom` 0 error（仅既有 MSB3270 架构告警）；`dotnet test` **133/133 通过**（新增 5 项：显示级 `PointSize` / `Opacity` 广播、显示级 `Opacity` clamp、菜单预设结构、勾选与当前值同步）。
+- **待上机确认**：右键菜单实际弹出时两个子菜单存在且默认勾选正确（`Opacity` 100% / `PointSize` 3）；点击后勾选迁移、所有 item 生效；`Opacity` 25% 时对象半透明且仍可拾取（`TranslucentWritesDepth` 默认 `true`）；`PointSize` 仅在 `PointCloud` 模式有视觉变化。
+
 ### 新增（库）：补齐 double 精度几何类型 `CxD*`（2026-11-20）
 
 **背景**：矩阵变换相关的核心 DataType 只有 float 版，做高精度位姿/标定链路时精度不够，且调用方要自己搭 double 中间量再回灌。来源：`feature/Daily_functional_iteration` 提交 `8d2b0ce`（cherry-pick）。
