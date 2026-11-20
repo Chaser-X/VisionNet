@@ -9,7 +9,43 @@
 
 ## 未发布（工作区，尚未提交）
 
-（无）
+### 新增（库）：补齐 double 精度几何类型 `CxD*`（2026-11-20）
+
+**背景**：矩阵变换相关的核心 DataType 只有 float 版，做高精度位姿/标定链路时精度不够，且调用方要自己搭 double 中间量再回灌。来源：`feature/Daily_functional_iteration` 提交 `8d2b0ce`（cherry-pick）。
+
+**改动**（新增 13 个文件，+1305 行；`VisionNet.csproj` 补登记 13 条 `Compile`）
+- Geometry3D：`CxDMatrix4X4` / `CxDPoint3D` / `CxDVector3D` / `CxDPose3D` / `CxDSize3D` / `CxDBox3D` / `CxDCoordination3D`
+- Geometry2D：`CxDMatrix3X3` / `CxDPoint2D` / `CxDVector2D` / `CxDSize2D` / `CxDBox2D` / `CxDCoordination2D`
+- API 与对应 float 版对齐；float→double 为**隐式**转换（无损），double→float 为**显式**转换（有损）；`CxDPoint3D` / `CxDVector3D` / `CxDSize3D` 保留 `StructLayout` 互操作布局。
+- `README.md`：DataType 两张表格补 `CxD*` 行 + 一段 double 版说明。
+
+**验证**：`VisionNet` / `CxControl` / `DemoFrom` 0 error；`dotnet test` **128/128**。
+
+### 新增（库）：`CxDisplay` 视角预设新增 `Back`（后视角）（2026-11-20）
+
+**背景**：视角预设只有 `Top` / `Front` / `Left` / `Right`，看工件背面必须手动拖拽旋转，无法一键回到正后方。来源：`feature/Daily_functional_iteration` 提交 `e1fa828`（**手工适配**，原提交无法直接套用）。
+
+**改动**
+- `ICamera.ViewMode`：在 `Front` 之后新增 `Back` 枚举值（语义为 `Front` 的左右镜像）。
+- `CxTrackBallCamera.SetViewMode` / `FitView`：各补一个 `Back` 分支。`FitView` 沿用本分支的 `logicalOffset` + `Mirror(_sceneCenter)` 模式（**只镜像 target，不镜像 offset / `_up`**），左手系下仍居中。
+- `CxDisplay.Designer.cs`：右键 `ViewMode` 子菜单新增 `Back` 项（紧随 `Front`）。菜单点击走 `Enum.Parse(typeof(ViewMode), mi.Text)`、勾选同步走 `SyncMenuSelection` 的文本匹配，故 `CxDisplay.Input.cs` / `.resx` 无需改动。
+- `README.md`：渲染模式表 `SurfaceViewMode` 可选值补 `Back`；特性列表同步。
+
+**适配说明**：原提交改的是 `CxAdvancedTrackBallCamera.cs` + 旧版 `CxTrackBallCamera.cs`（`UpdateRotationMatrix(90, 0)` 写法），本分支已在 `0ad9a10` 把两个相机类合并重命名，故按新结构手工落地，语义保持一致。
+
+**验证**：`VisionNet` / `CxControl` / `DemoFrom` 0 error；`dotnet test` **128/128**。
+- **待上机确认**：右键 `ViewMode` → `Back` 出现在 `Front` 之后并自动勾选；视图为 `Front` 的左右镜像；左手系勾选下 `Back` 仍居中、拖动自洽。
+
+### 修复（IO）：PLY 导出不再丢失纹理型亮度（2026-11-20）
+
+**现象**：`SaveMesh` 导出 `.ply` 时，若 `CxMesh.Intensity` 是**亮度纹理**（`TextureWidth`×`TextureHeight`）而非逐顶点数组，判定条件 `Intensity.Length == vertexCount` 不成立，亮度通道被**静默丢弃**；`LoadMeshFromPly` 也只认 `intensity` 属性名，且把浮点亮度直接四舍五入（MeshLab 类工具导出的 [0,1] 归一化亮度会全部变成 0 或 1）。来源：`feature/Daily_functional_iteration` 提交 `7f7a69a`（cherry-pick）。
+
+**改动**（`src/VisionNet/IO/VisionOperator.IO.cs`）
+- `SaveMeshToPly`：新增私有辅助 `ResolvePerVertexIntensity(mesh)` —— 纹理型亮度按 `CxMesh.UVs` 逐顶点采样（含越界夹取，规则与渲染端 `CxMeshItem` 一致）；缺 UV 或尺寸不可用时返回 `null`，按约定跳过该通道，而不是写出误导值。
+- `LoadMeshFromPly`：亮度属性名兼容 `intensity` / `grey` / `gray` / `value` / `scalar` / `quality`；新增 `ToIntensityByte`（浮点且落在 [0,1] 的归一化亮度缩放为 0–255，其余四舍五入并夹取）与 `PlyIsFloatType`；显式置 `TextureWidth` / `TextureHeight` 为 0，明确按逐顶点读回。
+
+**验证**：`VisionNet` / `CxControl` / `DemoFrom` 0 error；`dotnet test` **128/128**。
+- **待上机确认**：带纹理亮度的 mesh 导出 `.ply` 再导入亮度不丢；外部工具导出的 `grey` / float 归一化亮度能正确读回。
 
 ## 已提交
 

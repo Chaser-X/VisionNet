@@ -2,7 +2,7 @@
 
 > 本文件是工作区任务的**汇总视图**，已合并原 「重构专项」（重构 S0–S6）与 「渲染质量专项」（渲染质量 P1–P4 / AA / 半透明）。
 > 接入说明见 [Agents.md](Agents.md)，变更记录见 [Changlog.md](Changlog.md)。
-> 快照日期：**2026-11-10** · 分支：`feature/cxdisplay-opentk-port`（OpenTK 迁移基线，自 `feature/cxdisplay-modern-pipeline` 拉出）
+> 快照日期：**2026-11-20** · 分支：`feature/cxdisplay-opentk-port`（OpenTK 迁移基线，自 `feature/cxdisplay-modern-pipeline` 拉出）
 
 ## 待办（当前活跃）
 
@@ -26,6 +26,8 @@
 - [x] **MSAA（4×）+ `MsaaEnabled` 开关**：Mesh / 线框边缘平滑；关时直绘窗口；点云圆盘无变化（`discard` 裁出，预期）
 - [x] **悬停拾取**：坐标标签、选择、拖拽、双击聚焦正常；hover 帧率受 33ms 节流约束（不再打满 GPU）；拖动亦无异常
 - [x] **`CxDisplayDefaults`**：Demo 光照页默认观感不变；「点大小」滑块实时生效
+- [ ] **视角预设 `Back`**（Daily `e1fa828` 移植，见 `Changlog.md`）：右键 `ViewMode` → `Back` 出现在 `Front` 之后并自动勾选；视图为 `Front` 的左右镜像；左手系勾选下 `Back` 仍居中、拖动自洽
+- [ ] **PLY 亮度往返**（Daily `7f7a69a` 移植，见 `Changlog.md`）：带纹理亮度的 mesh 导出 `.ply` 再导入亮度不丢；外部工具（MeshLab 类）导出的 `grey` / float 归一化亮度能正确读回
 
 ### B. 库侧技术债
 
