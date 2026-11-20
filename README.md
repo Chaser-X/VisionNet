@@ -664,8 +664,8 @@ VisionOperator.DestroyLib();
 | ---------------------- | ---------------------------------------- | ------- |
 | `SurfaceMode`          | `PointCloud` `Mesh`                      | 点云或三角面片 |
 | `SurfaceColorMode`     | `Color` `Intensity` `ColorWithIntensity` `Diff` `Lit` | 颜色来源；`Diff` 为每顶点差分彩虹伪彩，`Lit` 为纯色 |
-| `PointSize`（显示级）    | `float`，默认 `3`                        | `PointCloud` 模式的点大小（像素）；会下发到所有 item，`Mesh` 模式忽略 |
-| `Opacity`（Item 属性）   | `float`，取值 `0..1`，默认 `1`            | 不透明度；小于 1 时走半透明通道（见下） |
+| `PointSize`（显示级）    | `float`，默认 `3`                        | `PointCloud` 模式的点大小（像素）；会下发到所有 item，`Mesh` 模式忽略；右键菜单提供 `1` `2` `3` `5` `8` `12` 预设 |
+| `Opacity`（显示级 / Item） | `float`，取值 `0..1`，默认 `1`            | 不透明度；小于 1 时走半透明通道（见下）；显示级会下发到所有 item，右键菜单提供 `100%` `75%` `50%` `25%` `10%` 预设 |
 | `SurfaceViewMode`      | `Top` `Front` `Back` `Left` `Right` `None` | 预设视角    |
 | `ShowCoordinateSystem` | `bool`                                   | 显示世界坐标轴 |
 | `IsLeftHanded`         | `bool`                                   | 左手坐标系（默认 `false`） |
@@ -704,7 +704,7 @@ VisionOperator.DestroyLib();
 | 滚轮   | 缩放（±5% 每格）              |
 | 左键双击 | 焦点对准点击处                 |
 | 鼠标悬停 | 显示世界坐标 X / Y / Z / 强度标签 |
-| 右键菜单 | 切换视角 / 渲染模式 / 颜色模式      |
+| 右键菜单 | 切换视角 / 渲染模式 / 颜色模式 / 不透明度 / 点大小 |
 
 ### CxDisplay2D 控件
 

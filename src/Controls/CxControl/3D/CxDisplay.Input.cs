@@ -378,5 +378,25 @@ namespace VisionNet.Controls
             mi.Checked = true;
             SurfaceColorMode = (SurfaceColorMode)Enum.Parse(typeof(SurfaceColorMode), mi.Text);
         }
+
+        // The Opacity / PointSize presets are numeric, so their value lives in Tag rather than in
+        // the (display-only) Text. The property setters clamp, propagate to every item and repaint;
+        // they also re-sync the check marks, but only when the value actually changes — hence the
+        // explicit uncheck/check here, matching the three enum handlers above.
+        private void toolStripMenuItem_OpacityClick(object sender, EventArgs e)
+        {
+            UncheckAllMenuItems(opacityToolStripMenuItem);
+            var mi = (ToolStripMenuItem)sender;
+            mi.Checked = true;
+            if (mi.Tag is float value) Opacity = value;
+        }
+
+        private void toolStripMenuItem_PointSizeClick(object sender, EventArgs e)
+        {
+            UncheckAllMenuItems(pointSizeToolStripMenuItem);
+            var mi = (ToolStripMenuItem)sender;
+            mi.Checked = true;
+            if (mi.Tag is float value) PointSize = value;
+        }
     }
 }

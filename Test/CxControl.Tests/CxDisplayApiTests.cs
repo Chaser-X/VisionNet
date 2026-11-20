@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Threading;
+using System.Windows.Forms;
 using VisionNet.DataType;
 using Xunit;
 using Xunit.Sdk;
@@ -318,6 +319,155 @@ namespace VisionNet.Controls.Tests
                     Assert.Equal(1f, b.Opacity);
                     Assert.Equal(Color.Lime, a.SolidColor);
                     Assert.NotEqual(Color.Lime, b.SolidColor);
+                }
+            });
+        }
+
+        [Fact]
+        public void PointSize_IsPropagatedToEveryItem()
+        {
+            OnSta(() =>
+            {
+                using (var display = new CxDisplay())
+                {
+                    var a = display.SetMesh(NewMesh(1f), "A", null, null, null, false);
+                    var b = display.SetSurface(NewSurface(), "B", null, null, null, 2000000, false);
+
+                    display.PointSize = 7f;
+
+                    Assert.Equal(7f, a.PointSize);
+                    Assert.Equal(7f, b.PointSize);
+                }
+            });
+        }
+
+        [Fact]
+        public void Opacity_IsPropagatedToEveryItem()
+        {
+            OnSta(() =>
+            {
+                using (var display = new CxDisplay())
+                {
+                    var a = display.SetMesh(NewMesh(1f), "A", null, null, null, false);
+                    var b = display.SetSurface(NewSurface(), "B", null, null, null, 2000000, false);
+
+                    display.Opacity = 0.25f;
+
+                    Assert.Equal(0.25f, a.Opacity);
+                    Assert.Equal(0.25f, b.Opacity);
+                }
+            });
+        }
+
+        [Fact]
+        public void Opacity_IsClampedToUnitRange()
+        {
+            OnSta(() =>
+            {
+                using (var display = new CxDisplay())
+                {
+                    display.Opacity = 2f;
+                    Assert.Equal(1f, display.Opacity);
+
+                    display.Opacity = -1f;
+                    Assert.Equal(0f, display.Opacity);
+
+                    display.Opacity = float.NaN;
+                    Assert.Equal(1f, display.Opacity);
+                }
+            });
+        }
+
+        // ── Context menu ────────────────────────────────────────────────────────
+
+        /// <summary>Finds a top-level context-menu entry by its text.</summary>
+        private static ToolStripMenuItem TopLevelMenuItem(CxDisplay display, string text)
+        {
+            foreach (ToolStripItem item in display.ContextMenuStrip.Items)
+                if (item is ToolStripMenuItem menuItem && menuItem.Text == text)
+                    return menuItem;
+            return null;
+        }
+
+        private static string[] ChildTexts(ToolStripMenuItem owner)
+        {
+            var texts = new System.Collections.Generic.List<string>();
+            foreach (ToolStripMenuItem item in owner.DropDownItems)
+                texts.Add(item.Text);
+            return texts.ToArray();
+        }
+
+        /// <summary>
+        /// Returns the Tag of the checked child, asserting that exactly one is checked and that the
+        /// tag really is a <see cref="float"/> — a plain <c>Tag = 1</c> literal would box an int and
+        /// silently stop the check marks from ever syncing.
+        /// </summary>
+        private static float CheckedChildTag(ToolStripMenuItem owner)
+        {
+            ToolStripMenuItem checkedItem = null;
+            foreach (ToolStripMenuItem item in owner.DropDownItems)
+            {
+                Assert.IsType<float>(item.Tag);
+                if (item.Checked)
+                {
+                    Assert.Null(checkedItem);
+                    checkedItem = item;
+                }
+            }
+
+            Assert.NotNull(checkedItem);
+            return (float)checkedItem.Tag;
+        }
+
+        /// <summary>Asserts that no child of <paramref name="owner"/> is checked.</summary>
+        private static void AssertNoneChecked(ToolStripMenuItem owner)
+        {
+            foreach (ToolStripMenuItem item in owner.DropDownItems)
+                Assert.False(item.Checked);
+        }
+
+        [Fact]
+        public void ContextMenu_ExposesOpacityAndPointSizePresets()
+        {
+            OnSta(() =>
+            {
+                using (var display = new CxDisplay())
+                {
+                    var opacity = TopLevelMenuItem(display, "Opacity");
+                    var pointSize = TopLevelMenuItem(display, "PointSize");
+
+                    Assert.NotNull(opacity);
+                    Assert.NotNull(pointSize);
+                    Assert.Equal(new[] { "100%", "75%", "50%", "25%", "10%" }, ChildTexts(opacity));
+                    Assert.Equal(new[] { "1", "2", "3", "5", "8", "12" }, ChildTexts(pointSize));
+                }
+            });
+        }
+
+        [Fact]
+        public void ContextMenu_ChecksThePresetMatchingTheCurrentValue()
+        {
+            OnSta(() =>
+            {
+                using (var display = new CxDisplay())
+                {
+                    var opacity = TopLevelMenuItem(display, "Opacity");
+                    var pointSize = TopLevelMenuItem(display, "PointSize");
+
+                    // The constructor's UpdateMenuItems() seeds the check marks from the live values.
+                    Assert.Equal(display.Opacity, CheckedChildTag(opacity));
+                    Assert.Equal(display.PointSize, CheckedChildTag(pointSize));
+
+                    // Assigning the property (not clicking the menu) re-syncs them.
+                    display.Opacity = 0.5f;
+                    display.PointSize = 8f;
+
+                    Assert.Equal(0.5f, CheckedChildTag(opacity));
+                    Assert.Equal(8f, CheckedChildTag(pointSize));
+
+                    // A value matching no preset leaves the whole group unchecked.
+                    display.PointSize = 4f;
+                    AssertNoneChecked(pointSize);
                 }
             });
         }

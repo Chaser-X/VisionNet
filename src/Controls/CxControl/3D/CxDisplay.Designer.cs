@@ -24,6 +24,19 @@ namespace VisionNet.Controls
         private ToolStripMenuItem colorWithIntensityToolStripMenuItem;
         private ToolStripMenuItem diffToolStripMenuItem;
         private ToolStripMenuItem litToolStripMenuItem;
+        private ToolStripMenuItem opacityToolStripMenuItem;
+        private ToolStripMenuItem opacity100ToolStripMenuItem;
+        private ToolStripMenuItem opacity75ToolStripMenuItem;
+        private ToolStripMenuItem opacity50ToolStripMenuItem;
+        private ToolStripMenuItem opacity25ToolStripMenuItem;
+        private ToolStripMenuItem opacity10ToolStripMenuItem;
+        private ToolStripMenuItem pointSizeToolStripMenuItem;
+        private ToolStripMenuItem pointSize1ToolStripMenuItem;
+        private ToolStripMenuItem pointSize2ToolStripMenuItem;
+        private ToolStripMenuItem pointSize3ToolStripMenuItem;
+        private ToolStripMenuItem pointSize5ToolStripMenuItem;
+        private ToolStripMenuItem pointSize8ToolStripMenuItem;
+        private ToolStripMenuItem pointSize12ToolStripMenuItem;
         private ToolStripMenuItem d2DToolStripMenuItem;
 
         // ── Dispose ──────────────────────────────────────────────────────────────
@@ -80,6 +93,19 @@ namespace VisionNet.Controls
             this.colorWithIntensityToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.diffToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.litToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.opacityToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.opacity100ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.opacity75ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.opacity50ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.opacity25ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.opacity10ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.pointSizeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.pointSize1ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.pointSize2ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.pointSize3ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.pointSize5ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.pointSize8ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.pointSize12ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.menu_right.SuspendLayout();
             this.SuspendLayout();
 
@@ -88,9 +114,11 @@ namespace VisionNet.Controls
                 this.d2DToolStripMenuItem,
                 this.viewModeToolStripMenuItem,
                 this.surfaceModeToolStripMenuItem,
-                this.surfaceColorModeToolStripMenuItem});
+                this.surfaceColorModeToolStripMenuItem,
+                this.opacityToolStripMenuItem,
+                this.pointSizeToolStripMenuItem});
             this.menu_right.Name = "menu_right";
-            this.menu_right.Size = new System.Drawing.Size(187, 92);
+            this.menu_right.Size = new System.Drawing.Size(187, 136);
 
             this.d2DToolStripMenuItem.Name = "d2DToolStripMenuItem";
             this.d2DToolStripMenuItem.Size = new System.Drawing.Size(186, 22);
@@ -194,6 +222,96 @@ namespace VisionNet.Controls
             this.litToolStripMenuItem.Size = new System.Drawing.Size(182, 22);
             this.litToolStripMenuItem.Text = "Lit";
             this.litToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_SurfaceColorModeClick);
+
+            // Opacity / PointSize presets carry their numeric value in Tag: unlike the enum menus
+            // above, the label is a display string ("50%", "3"), so Tag is the selection key that
+            // SyncMenuSelectionByTag matches on.
+            this.opacityToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+                this.opacity100ToolStripMenuItem,
+                this.opacity75ToolStripMenuItem,
+                this.opacity50ToolStripMenuItem,
+                this.opacity25ToolStripMenuItem,
+                this.opacity10ToolStripMenuItem});
+            this.opacityToolStripMenuItem.Name = "opacityToolStripMenuItem";
+            this.opacityToolStripMenuItem.Size = new System.Drawing.Size(186, 22);
+            this.opacityToolStripMenuItem.Text = "Opacity";
+
+            this.opacity100ToolStripMenuItem.Name = "opacity100ToolStripMenuItem";
+            this.opacity100ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.opacity100ToolStripMenuItem.Text = "100%";
+            this.opacity100ToolStripMenuItem.Tag = 1f;
+            this.opacity100ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_OpacityClick);
+
+            this.opacity75ToolStripMenuItem.Name = "opacity75ToolStripMenuItem";
+            this.opacity75ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.opacity75ToolStripMenuItem.Text = "75%";
+            this.opacity75ToolStripMenuItem.Tag = 0.75f;
+            this.opacity75ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_OpacityClick);
+
+            this.opacity50ToolStripMenuItem.Name = "opacity50ToolStripMenuItem";
+            this.opacity50ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.opacity50ToolStripMenuItem.Text = "50%";
+            this.opacity50ToolStripMenuItem.Tag = 0.5f;
+            this.opacity50ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_OpacityClick);
+
+            this.opacity25ToolStripMenuItem.Name = "opacity25ToolStripMenuItem";
+            this.opacity25ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.opacity25ToolStripMenuItem.Text = "25%";
+            this.opacity25ToolStripMenuItem.Tag = 0.25f;
+            this.opacity25ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_OpacityClick);
+
+            this.opacity10ToolStripMenuItem.Name = "opacity10ToolStripMenuItem";
+            this.opacity10ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.opacity10ToolStripMenuItem.Text = "10%";
+            this.opacity10ToolStripMenuItem.Tag = 0.1f;
+            this.opacity10ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_OpacityClick);
+
+            this.pointSizeToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+                this.pointSize1ToolStripMenuItem,
+                this.pointSize2ToolStripMenuItem,
+                this.pointSize3ToolStripMenuItem,
+                this.pointSize5ToolStripMenuItem,
+                this.pointSize8ToolStripMenuItem,
+                this.pointSize12ToolStripMenuItem});
+            this.pointSizeToolStripMenuItem.Name = "pointSizeToolStripMenuItem";
+            this.pointSizeToolStripMenuItem.Size = new System.Drawing.Size(186, 22);
+            this.pointSizeToolStripMenuItem.Text = "PointSize";
+
+            this.pointSize1ToolStripMenuItem.Name = "pointSize1ToolStripMenuItem";
+            this.pointSize1ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.pointSize1ToolStripMenuItem.Text = "1";
+            this.pointSize1ToolStripMenuItem.Tag = 1f;
+            this.pointSize1ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_PointSizeClick);
+
+            this.pointSize2ToolStripMenuItem.Name = "pointSize2ToolStripMenuItem";
+            this.pointSize2ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.pointSize2ToolStripMenuItem.Text = "2";
+            this.pointSize2ToolStripMenuItem.Tag = 2f;
+            this.pointSize2ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_PointSizeClick);
+
+            this.pointSize3ToolStripMenuItem.Name = "pointSize3ToolStripMenuItem";
+            this.pointSize3ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.pointSize3ToolStripMenuItem.Text = "3";
+            this.pointSize3ToolStripMenuItem.Tag = 3f;
+            this.pointSize3ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_PointSizeClick);
+
+            this.pointSize5ToolStripMenuItem.Name = "pointSize5ToolStripMenuItem";
+            this.pointSize5ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.pointSize5ToolStripMenuItem.Text = "5";
+            this.pointSize5ToolStripMenuItem.Tag = 5f;
+            this.pointSize5ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_PointSizeClick);
+
+            this.pointSize8ToolStripMenuItem.Name = "pointSize8ToolStripMenuItem";
+            this.pointSize8ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.pointSize8ToolStripMenuItem.Text = "8";
+            this.pointSize8ToolStripMenuItem.Tag = 8f;
+            this.pointSize8ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_PointSizeClick);
+
+            this.pointSize12ToolStripMenuItem.Name = "pointSize12ToolStripMenuItem";
+            this.pointSize12ToolStripMenuItem.Size = new System.Drawing.Size(108, 22);
+            this.pointSize12ToolStripMenuItem.Text = "12";
+            this.pointSize12ToolStripMenuItem.Tag = 12f;
+            this.pointSize12ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem_PointSizeClick);
 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.BackColor = System.Drawing.SystemColors.ActiveCaptionText;

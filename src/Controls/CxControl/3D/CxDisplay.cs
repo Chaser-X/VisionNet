@@ -285,6 +285,7 @@ namespace VisionNet.Controls
                 if (_pointSize == value) return;
                 _pointSize = value;
                 ApplyToItems(o => o.PointSize = value);
+                UpdateMenuItems();
             }
         }
 
@@ -375,6 +376,7 @@ namespace VisionNet.Controls
                 if (_opacity == clamped) return;
                 _opacity = clamped;
                 ApplyToItems(o => o.Opacity = clamped);
+                UpdateMenuItems();
             }
         }
 
@@ -641,9 +643,11 @@ namespace VisionNet.Controls
         {
             if (InvokeRequired) { BeginInvoke(new Action(() => UpdateMenuItems())); return; }
 
-            SyncMenuSelection(viewModeToolStripMenuItem, _camera.ViewMode.ToString());
+            SyncMenuSelection(viewModeToolStripMenuItem, _camera?.ViewMode.ToString());
             SyncMenuSelection(surfaceModeToolStripMenuItem, _surfaceMode.ToString());
             SyncMenuSelection(surfaceColorModeToolStripMenuItem, _surfaceColorMode.ToString());
+            SyncMenuSelectionByTag(opacityToolStripMenuItem, _opacity);
+            SyncMenuSelectionByTag(pointSizeToolStripMenuItem, _pointSize);
         }
 
         /// <summary>
@@ -656,6 +660,19 @@ namespace VisionNet.Controls
             if (dropDownOwner == null) return;
             foreach (ToolStripMenuItem item in dropDownOwner.DropDownItems)
                 item.Checked = item.Text == selected;
+        }
+
+        /// <summary>
+        /// Checks the item in <paramref name="dropDownOwner"/> whose <see cref="ToolStripItem.Tag"/>
+        /// equals <paramref name="value"/> and unchecks every other item. Numeric preset menus
+        /// (<see cref="Opacity"/>, <see cref="PointSize"/>) show a display label such as
+        /// <c>"50%"</c> in their text, so their value travels in the tag and that is the key here.
+        /// </summary>
+        internal static void SyncMenuSelectionByTag(ToolStripMenuItem dropDownOwner, float value)
+        {
+            if (dropDownOwner == null) return;
+            foreach (ToolStripMenuItem item in dropDownOwner.DropDownItems)
+                item.Checked = item.Tag is float tag && Math.Abs(tag - value) < 1e-6f;
         }
 
         /// <summary>Unchecks every item in <paramref name="dropDownOwner"/>.</summary>
