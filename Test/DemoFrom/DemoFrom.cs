@@ -1834,6 +1834,10 @@ namespace DemoFrom
 
         private CxDisplay _cxDisplayPbr;
 
+        // Keys of the objects currently shown in the lighting preview by "加载文件…". Kept so that
+        // repeated loads accumulate (each file gets a unique key) instead of replacing one another.
+        private readonly List<string> _lightingKeys = new List<string>();
+
         private void BuildLightingTab()
         {
             var page = new TabPage("光照/PBR 测试") { Padding = new Padding(8) };
@@ -2049,7 +2053,8 @@ namespace DemoFrom
             panel.Controls.Add(Btn("Mesh 预览（斜置板）", LoadLightingMeshDemo));
             panel.Controls.Add(Btn("球体预览（看 IBL 最直观）", LoadLightingSphereDemo));
             panel.Controls.Add(Btn("点云预览", LoadLightingCloudDemo));
-            panel.Controls.Add(Btn("加载文件…（Mesh / Surface / 点云 cxpc）", LoadLightingFileDemo));
+            panel.Controls.Add(Btn("加载文件…（Mesh / Surface / 点云 cxpc，可多选）", LoadLightingFileDemo));
+            panel.Controls.Add(Btn("清空预览", ClearLightingPreview));
 
             panel.Controls.Add(Header("同步到主页面（3D 页两个 CxDisplay）"));
             panel.Controls.Add(Btn("两个都加载 Mesh", LoadLightingBothDemo));
@@ -2091,18 +2096,16 @@ namespace DemoFrom
             // Tilt the plate to a 3/4 orientation so its normals span a range of the environment
             // instead of all pointing straight up (which made the shading look flat).
             var tilt = CxMatrix4X4.RotationX(35f) * CxMatrix4X4.RotationY(25f);
-            _cxDisplayPbr.SurfaceMode = SurfaceMode.Mesh;
-            _cxDisplayPbr.ResetView();
-            _cxDisplayPbr.SetMesh(mesh, pose: tilt);
+            ResetLightingPreview();
+            _cxDisplayPbr.SetMesh(mesh, pose: tilt, mode: SurfaceMode.Mesh);
             lbl_markPos.Text = "Mesh preview（斜置 3/4）-> 光照/PBR 页";
         }
 
         private void LoadLightingSphereDemo()
         {
             if (_cxDisplayPbr == null) return;
-            _cxDisplayPbr.SurfaceMode = SurfaceMode.Mesh;
-            _cxDisplayPbr.ResetView();
-            _cxDisplayPbr.SetMesh(BuildSphereMesh(4f, 48, 32));
+            ResetLightingPreview();
+            _cxDisplayPbr.SetMesh(BuildSphereMesh(4f, 48, 32), mode: SurfaceMode.Mesh);
             lbl_markPos.Text = "Sphere preview -> 光照/PBR 页";
         }
 
@@ -2123,9 +2126,8 @@ namespace DemoFrom
             var cloud = new CxPointCloud(W, L, data, null,
                 xOffset: 0f, yOffset: 0f, zOffset: 0f,
                 xScale: xScale, yScale: yScale, zScale: zScale);
-            _cxDisplayPbr.SurfaceMode = SurfaceMode.PointCloud;
-            _cxDisplayPbr.ResetView();
-            _cxDisplayPbr.SetPointCloud(cloud);
+            ResetLightingPreview();
+            _cxDisplayPbr.SetPointCloud(cloud, mode: SurfaceMode.PointCloud);
             lbl_markPos.Text = "PointCloud preview -> 光照/PBR 页";
         }
 
@@ -2134,6 +2136,7 @@ namespace DemoFrom
             if (_cxDisplayPbr == null) return;
             using (var dlg = new OpenFileDialog
             {
+                Multiselect = true,
                 Filter = "Mesh / Surface / PointCloud|*.obj;*.cxmesh;*.stl;*.stla;*.cxsurface;*.cxpc;*.pcd"
                        + "|Mesh files|*.obj;*.cxmesh;*.stl;*.stla"
                        + "|Surface files|*.cxsurface"
@@ -2143,37 +2146,76 @@ namespace DemoFrom
             {
                 if (dlg.ShowDialog() != DialogResult.OK) return;
 
-                string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
-                if (ext == ".cxsurface")
+                int ok = 0;
+                var failed = new List<string>();
+                foreach (var fileName in dlg.FileNames)
                 {
-                    var loaded = VisionOperator.LoadSurface(dlg.FileName);
-                    if (loaded == null) { MessageBox.Show("Failed to load surface.", "Load"); return; }
-                    surface = loaded;
-                    _cxDisplayPbr.SurfaceMode = SurfaceMode.Mesh;
-                    _cxDisplayPbr.ResetView();
-                    _cxDisplayPbr.SetSurface(loaded);
-                    lbl_markPos.Text = "Surface loaded -> 预览";
+                    string ext = Path.GetExtension(fileName).ToLowerInvariant();
+                    string key = MakeUniqueLightingKey(Path.GetFileNameWithoutExtension(fileName));
+
+                    // Add each file under its own key so repeated loads accumulate instead of
+                    // replacing one another. Pass the mode explicitly (Mesh vs PointCloud) and do
+                    // NOT touch _cxDisplayPbr.SurfaceMode: that setter broadcasts to every item and
+                    // would force a co-loaded mesh and point cloud into the same mode.
+                    if (ext == ".cxsurface")
+                    {
+                        var loaded = VisionOperator.LoadSurface(fileName);
+                        if (loaded == null) { failed.Add(Path.GetFileName(fileName)); continue; }
+                        surface = loaded;
+                        _cxDisplayPbr.SetSurface(loaded, key, mode: SurfaceMode.Mesh);
+                    }
+                    else if (ext == ".cxpc" || ext == ".pcd")
+                    {
+                        var cloud = VisionOperator.LoadPointCloud(fileName);
+                        if (cloud == null) { failed.Add(Path.GetFileName(fileName)); continue; }
+                        _cxDisplayPbr.SetPointCloud(cloud, key, mode: SurfaceMode.PointCloud);
+                    }
+                    else
+                    {
+                        var mesh = VisionOperator.LoadMesh(fileName);
+                        if (mesh == null) { failed.Add(Path.GetFileName(fileName)); continue; }
+                        _currentMesh = mesh;
+                        _cxDisplayPbr.SetMesh(mesh, key, mode: SurfaceMode.Mesh);
+                    }
+                    _lightingKeys.Add(key);
+                    ok++;
                 }
-                else if (ext == ".cxpc" || ext == ".pcd")
-                {
-                    var cloud = VisionOperator.LoadPointCloud(dlg.FileName);
-                    if (cloud == null) { MessageBox.Show("Failed to load point cloud.", "Load"); return; }
-                    _cxDisplayPbr.SurfaceMode = SurfaceMode.PointCloud;
-                    _cxDisplayPbr.ResetView();
-                    _cxDisplayPbr.SetPointCloud(cloud);
-                    lbl_markPos.Text = "PointCloud loaded -> 预览";
-                }
-                else
-                {
-                    var mesh = VisionOperator.LoadMesh(dlg.FileName);
-                    if (mesh == null) { MessageBox.Show("Failed to load mesh.", "Load"); return; }
-                    _currentMesh = mesh;
-                    _cxDisplayPbr.SurfaceMode = SurfaceMode.Mesh;
-                    _cxDisplayPbr.ResetView();
-                    _cxDisplayPbr.SetMesh(mesh);
-                    lbl_markPos.Text = "Mesh loaded -> 预览";
-                }
+
+                if (ok > 0) _cxDisplayPbr.FitView();
+                lbl_markPos.Text = _lightingKeys.Count == 0
+                    ? "无预览对象"
+                    : $"已加载 {_lightingKeys.Count} 个对象: {string.Join(", ", _lightingKeys)}";
+
+                if (failed.Count > 0)
+                    MessageBox.Show($"成功 {ok} 个，失败 {failed.Count} 个:\n{string.Join("\n", failed)}", "Load");
             }
+        }
+
+        /// <summary>Returns a key unique within the current preview (appends <c>#2</c>, <c>#3</c>, …).</summary>
+        private string MakeUniqueLightingKey(string baseName)
+        {
+            if (string.IsNullOrEmpty(baseName)) baseName = "Object";
+            string key = baseName;
+            int n = 2;
+            while (_lightingKeys.Contains(key))
+                key = $"{baseName}#{n++}";
+            return key;
+        }
+
+        /// <summary>Clears the lighting preview and forgets the tracked keys (used by the preset buttons).</summary>
+        private void ResetLightingPreview()
+        {
+            _cxDisplayPbr.ResetView();
+            _lightingKeys.Clear();
+        }
+
+        /// <summary>Empties the lighting preview (keeps the camera reset for a clean slate).</summary>
+        private void ClearLightingPreview()
+        {
+            if (_cxDisplayPbr == null) return;
+            ResetLightingPreview();
+            _cxDisplayPbr.FitView();
+            lbl_markPos.Text = "预览已清空";
         }
 
         private void LoadLightingBothDemo()

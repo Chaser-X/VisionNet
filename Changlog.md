@@ -60,6 +60,19 @@
 **验证**：`VisionNet` / `CxControl` / `DemoFrom` 0 error；`dotnet test` **128/128**。
 - **待上机确认**：带纹理亮度的 mesh 导出 `.ply` 再导入亮度不丢；外部工具导出的 `grey` / float 归一化亮度能正确读回。
 
+### 变更（Demo）：光照/PBR 测试页「加载文件」支持多选 + 叠加共存（2026-11-17）
+
+**背景**：光照页的「加载文件…」一次只能选一个文件，且所有文件都写入同一默认 key（`"Mesh"` / `"Surface"` / `"PointCloud"`），再加载同类文件会把上一个顶掉；同时每个分支前都写 `_cxDisplayPbr.SurfaceMode`，而该属性 setter 会**广播给所有 item**，导致 Mesh 与点云无法同屏（后设模式会把先前 item 也强制成同一模式）。
+
+**改动**（仅 `Test/DemoFrom/DemoFrom.cs`，库 API 零改动）
+- `LoadLightingFileDemo`：`OpenFileDialog.Multiselect = true`，遍历 `FileNames` 逐个加载；每个文件用唯一 key（文件名去扩展名，重名追加 `#2`/`#3`…，`MakeUniqueLightingKey`），实现**加载即累加**；按类型显式传 `mode:`（Mesh/Surface→`Mesh`，点云→`PointCloud`），**不再写 `_cxDisplayPbr.SurfaceMode`**，Mesh 与点云可同屏且各自模式正确；不偏移，按数据自身坐标叠加；加载完 `FitView()` 到合并包围盒；`lbl_markPos` 显示已加载数量与 key 列表；失败项汇总后 `MessageBox` 提示。
+- 新增「清空预览」按钮（`ClearLightingPreview` → `ResetView` + 清空 key 列表）。
+- `LoadLightingMeshDemo` / `LoadLightingSphereDemo` / `LoadLightingCloudDemo` 一并去掉 `SurfaceMode` 广播，改为显式 `mode:` + `ResetLightingPreview()`（清空后单对象预览）。
+- 新增字段 `List<string> _lightingKeys` 跟踪预览中的 key。
+
+**验证**：`dotnet build Test/DemoFrom/DemoFrom.csproj` 0 error（仅既有的 MSB3270 架构告警）。
+- **待上机确认**：多选多个 Mesh/点云可同时出现且互不覆盖；Mesh 与点云同屏各自渲染模式正确；「清空预览」能一次清空。
+
 ## 已提交
 
 
