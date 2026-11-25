@@ -9,6 +9,35 @@
 
 ## 未发布（工作区，尚未提交）
 
+### 修复（库）：`CxPose3D.FromMatrix` 万向节锁判定与 `Ry` 求解精度（2026-11-25）
+
+**背景**：外部（GoVision3D 的引导点工具）用 `CxPose3D.FromMatrix` 从 `P·A` 矩阵反算姿态、再据此回算坐标。在 `inAnchorPose.Rz = 0.08°`、视图 `Pose3D = [0,0,110,0,90,0]` 的场景下 `outGuidancePoints` 偏差约 **0.98 mm**。复现组合为 `P·A = RotationY(90°) · RotationZ(0.08°)`，其 `Data[8] = -0.999999046`、`|cos Ry| = 1.396e-3`，真实分解是 `Rx=90°, Ry=89.92°, Rz=90°`。
+
+两处缺陷叠加：
+1. **阈值过松**：判定写作 `Math.Abs(a20) < 1.0f - 1e-6f`，而 `1.0f - 1e-6f` 在 float 下正好舍入为 `0.999999f`。于是 `|a20| ≥ 0.999999`（即 `Ry ≥ 89.92°`）就误判为万向节锁，**把 `Rx` 强制置 0**。真锁条件是 `cos(Ry) == 0`。
+2. **`Asin` 近锁饱和**：近锁时 `sin(Ry)` 在 float 里饱和到 ±1（`Ry = 89.99°` 舍入后就是 `1.0f`），`Asin` 只能返回 90°；而 `cos(Ry)` 仍保留完整分辨率。**仅收紧阈值修不掉这一半。**
+
+**改动**（`src/VisionNet/DataType/Geometry3D/`，**公共 API 签名不变，仅行为修正**）
+- `CxPose3D.cs` / `CxDPose3D.cs` 的 `FromMatrix`：
+  - 改用 `cy = sqrt(a00² + a10²)` 从第一列直接取 `|cos(Ry)|`，避开 `sqrt(1 - a20²)` 在近锁处的灾难性抵消；
+  - `Ry` 改由 `Atan2(-a20, cy)` 求解——全域良态，且不需要 `Asin` 那种防越界 `clamp`；
+  - 锁分支阈值改判在 `cos` 尺度上：float `cy > 1e-6`（≈ 距 90° 不到 5.7e-5 度）、double `cy > 1e-9`。
+- 新增测试项目 `Test/VisionNet.Tests`（xUnit / net48 / x64，`ProjectReference` 到 `VisionNet.csproj`），登记进 `VisionNet.sln` 的 `Test` 文件夹；`CxPose3DTests.cs` / `CxDPose3DTests.cs` 覆盖近锁扫描、实测合成矩阵、真锁 ±90° 矩阵重建、常规位姿往返、`|a20| > 1` 不产生 `NaN`。
+
+**效果**（500 mm 半径探针点，`rx=30°`、`rz=0.08°`）：
+
+| `Ry` 真值 | 旧逻辑 | 仅收紧阈值 | 本修复 |
+| --- | --- | --- | --- |
+| 89.999° | 0.008727 mm | 0.008727 mm | **0.000000 mm** |
+| 89.99° | 0.087266 mm | 0.087266 mm | **0.000000 mm** |
+| 89.95° | 0.222756 mm | 0.013468 mm | **0.000000 mm** |
+| 报告场景 | **0.981949 mm** | 0.007600 mm | **0.000000 mm** |
+
+**验证**：`VisionNet` / `CxControl` / `DemoFrom` 0 error（DemoFrom 仅既有 MSB3270 架构告警）；`dotnet test` —— `VisionNet.Tests` **36/36**、`CxControl.Tests` **133/133**（无回归）。
+
+**行为变更**：`Ry ≥ 89.92°` 的姿态，`Rx` / `Rz` 输出由原来的 `0` 变为真实值。仓库内 `FromMatrix` 无任何调用点，只有外部消费者受影响；GoVision3D 侧若曾针对旧行为写过补偿，需同步复核。
+- **待上机确认**：部署 `bin/Debug/VisionNet.dll` 后用原参数重跑，确认 `outGuidancePoints` 偏差降至 0.01 mm 量级。
+
 ### 新增（库）：右键菜单新增不透明度与点大小预设（2026-11-20）
 
 **背景**：右键菜单此前只有 `2D View` / `ViewMode` / `SurfaceMode` / `SurfaceColorMode` 四项，调不透明度或点大小只能写代码——Demo 为此专门搭了两个 TrackBar（`Test/DemoFrom/DemoFrom.cs`）。把这两项做进右键菜单，调试时随手可调。
