@@ -9,6 +9,25 @@
 
 ## 未发布（工作区，尚未提交）
 
+### 修复（库）：DataType 矩阵与向量计算的数值稳定性（2026-11-26）
+
+**背景**：矩阵/向量的几处核心运算在极端量级下会静默失真，且 `LookAt` 与 `TransformPoint3D` 的行主序约定互相矛盾。来源：`feature/Daily_functional_iteration` 提交 `dd3ecf5`（**cherry-pick 直套，无需适配** —— 13 个文件的原像与本分支 `HEAD` 逐字节相同，套用后 `git diff dd3ecf5` 为空）。
+
+**改动**（`src/VisionNet/`，**公共 API 签名不变，仅行为修正**）
+- **向量**（`CxVector2D` / `CxVector3D` / `CxDVector2D` / `CxDVector3D`）：`Length` 与 `Normalize()` 改为先按最大分量缩放再平方（hypot 式）。此前直接 `sqrt(Σxᵢ²)`：分量量级悬殊或超大/超小时 `Length` 会溢出为 `Inf`（`Normalize` 随之得到全 0 或 `NaN`），而方向本身是完全可表示的。零向量与非有限分量保持原有返回。
+- **3×3 矩阵**（`CxMatrix3X3` / `CxDMatrix3X3`）：新增私有常量 `SingularTolerance = 1e-6`、`EquilibrationThreshold = 10`；`Inverse()` 由伴随式改为解 `A·X = I` 的高斯消元（新增私有 `TrySolveInPlace(a, b, n, nrhs)`），`Solve2x2()` 由 Cramer 法则改为同一套消元 —— 两者都带行列均衡 + 缩放部分主元，奇异判据由「`|det| < 1e-6`」改为「主元相对本行尺度可忽略」；`TransformPoint2D()` 的 w 除法阈值由 `|w| > 1e-6` 改为 `w != 0 && !NaN`。
+- **4×4 矩阵**（`CxMatrix4X4` / `CxDMatrix4X4`）：同样两个常量；`RotationAxis()` 对有限非零轴一律归一化（此前 `len > 1e-6` 的**绝对**阈值会让小量级轴根本不被归一化）；`Solve3x3()` 由 Cramer 法则改为行列均衡 + 缩放部分主元的高斯消元 + 回代；`TransformPoint3D()` 的 w 除法阈值同上。`Inverse()` 未改动。
+- **算子**（`Transform/VisionOperator.Transform.cs`）：`TransformPoint3D(point, matrix)` 改为直接委托 `matrix.TransformPoint3D(point)`，消除两处实现的漂移（原实现自带一份 `|w| > 1e-6` 的除法阈值）。
+- **新增 4 个测试文件**（+2717 行 / 110 个测试方法）：`CxMatrixNumericalTests` / `CxDMatrixNumericalTests`（`LookAt` 约定、`RotationAxis`、`Inverse` / `Solve2x2` / `Solve3x3` 的良态与病态用例、`TransformPoint2D/3D` 退化 w）、`DataTypeVectorNumericalTests`（四个向量类型的溢出 / 下溢 / 零 / 非有限分量）、`TransformPointConsistencyTests`（算子与矩阵两条路径结果一致）。
+
+**验证**：`VisionNet` / `CxControl` 0 error 0 warning；`DemoFrom` 0 error（仅既有 MSB3270 架构告警）；`dotnet test` —— `VisionNet.Tests` **253/253**（移植前 36/36，新增 217 例）、`CxControl.Tests` **133/133**（无回归）。`git diff dd3ecf5 -- <13 路径>` 为空，与 Daily 后像逐字节一致。
+
+**行为变更**（仓库内调用点已逐个核查）
+1. **`LookAt` 行主序修正**：原实现把旋转块写成了列主序（`Data[0..2] = s.X, u.X, -f.X`，平移落在**末行**），与同类 `TransformPoint3D`（行主序 `M·v`）不一致。现改为旋转行 = 相机基 `(s, u, -f)`、平移 = `-R·eye`、末行 `(0,0,0,1)`：`eye` 映射到原点，`center` 映射到负 Z 轴上距离为 eye-distance 的点。**`src/` 与 `Test/` 内无任何 `LookAt` 调用点**，仅外部消费者可能受影响。
+2. **奇异判据口径变化**：`Inverse` / `Solve2x2` / `Solve3x3` 由绝对 `det` 阈值改为相对主元尺度（先做 LAPACK `dgeequ` 式的行列均衡，再缩放部分主元）。极端缩放的病态矩阵「抛异常 / 求解」的边界会移动；统一缩放的可逆系统此前会被误判为奇异，现在能正确求解。仓库内 `Solve2x2` / `Solve3x3` 无调用点。
+3. **w 除法阈值**：`TransformPoint2D` / `TransformPoint3D`（含 `VisionOperator.TransformPoint3D`）由 `|w| > 1e-6` 改为「任何非零且非 NaN 的 w 都做除法」。仓库内 `TransformPoint3D` 调用点（`CxDisplay.Input.cs`、`CxExtension.cs`、`CxDisplay.cs`、`VisionOperator.Transform.3D.cs`）全部走仿射矩阵（`w == 1`），结果不变。
+- **待外部复核**：GoVision3D 侧若直接使用 `CxMatrix4X4.LookAt` / `Solve3x3` / `Solve2x2`，或依赖旧的绝对 `det` 奇异阈值，需同步复核。
+
 ### 修复（库）：`CxPose3D.FromMatrix` 万向节锁判定与 `Ry` 求解精度（2026-11-25）
 
 **背景**：外部（GoVision3D 的引导点工具）用 `CxPose3D.FromMatrix` 从 `P·A` 矩阵反算姿态、再据此回算坐标。在 `inAnchorPose.Rz = 0.08°`、视图 `Pose3D = [0,0,110,0,90,0]` 的场景下 `outGuidancePoints` 偏差约 **0.98 mm**。复现组合为 `P·A = RotationY(90°) · RotationZ(0.08°)`，其 `Data[8] = -0.999999046`、`|cos Ry| = 1.396e-3`，真实分解是 `Rx=90°, Ry=89.92°, Rz=90°`。

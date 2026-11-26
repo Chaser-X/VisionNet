@@ -2,7 +2,7 @@
 
 > 本文件是工作区任务的**汇总视图**，已合并原 「重构专项」（重构 S0–S6）与 「渲染质量专项」（渲染质量 P1–P4 / AA / 半透明）。
 > 接入说明见 [Agents.md](Agents.md)，变更记录见 [Changlog.md](Changlog.md)。
-> 快照日期：**2026-11-20** · 分支：`feature/cxdisplay-opentk-port`（OpenTK 迁移基线，自 `feature/cxdisplay-modern-pipeline` 拉出）
+> 快照日期：**2026-11-26** · 分支：`feature/cxdisplay-opentk-port`（OpenTK 迁移基线，自 `feature/cxdisplay-modern-pipeline` 拉出）
 
 ## 待办（当前活跃）
 
